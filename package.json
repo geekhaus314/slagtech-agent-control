@@ -1,7 +1,7 @@
 {
   "name": "slagtech-agent-control",
   "version": "0.1.0",
-  "description": "Executable anti-slop guardrails for AI-assisted web development. Works with opencode, Claude Code, Cursor, Copilot and any CLI or MCP-capable agent.",
+  "description": "Executable quality, truthfulness, and verification guardrails for AI-assisted software projects.",
   "type": "module",
   "bin": {
     "slag": "./bin/slag.js",
@@ -9,22 +9,25 @@
   },
   "exports": {
     ".": "./src/index.js",
-    "./schema": "./schema.json"
+    "./schema": "./schema.json",
+    "./facts-schema": "./facts.schema.json"
   },
   "files": [
     "bin",
     "src",
     "schema.json",
-    "README.md",
-    "facts.schema.json"
+    "facts.schema.json",
+    "README.md"
   ],
   "engines": {
     "node": ">=18.17"
   },
   "scripts": {
-    "test": "node --test test/",
-    "lint": "node --check bin/slag.js && node --check src/cli.js",
-    "verify": "node bin/slag.js audit"
+    "test": "node --test test/public-api.test.js",
+    "lint": "node --check bin/slag.js && node --check src/cli.js && node --check src/index.js && node --check src/core/config.js && node --check src/core/engine.js && node --check src/core/verify.js",
+    "check": "npm run lint && npm test",
+    "verify": "node bin/slag.js audit",
+    "prepublishOnly": "npm run check"
   },
   "keywords": [
     "ai",
@@ -35,7 +38,20 @@
     "cursor",
     "mcp",
     "web-development",
-    "anti-slop"
+    "quality-gates",
+    "verification",
+    "hallucination-prevention"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geekhaus314/slagtech-agent-control.git"
+  },
+  "bugs": {
+    "url": "https://github.com/geekhaus314/slagtech-agent-control/issues"
+  },
+  "homepage": "https://github.com/geekhaus314/slagtech-agent-control#readme",
+  "publishConfig": {
+    "access": "public"
+  }
 }
