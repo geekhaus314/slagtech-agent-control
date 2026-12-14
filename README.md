@@ -172,7 +172,7 @@ The API is ESM-first. CLI behavior is the most stable interface; exported intern
 
 ## Releasing
 
-Releases are published from version tags using the GitHub Actions npm Trusted Publishing workflow. Configure the repository/workflow as a trusted publisher in npm before creating a release tag. The workflow publishes with provenance and public access; no long-lived npm token is stored in GitHub Actions.
+Because the package is not registered on npm yet, the first public release must be published once by a maintainer from an authenticated machine (`npm publish --access public`, after reviewing `npm pack --dry-run` and enabling npm account 2FA). After that first publish, add a GitHub Actions trusted publisher in the package's npm settings: GitHub user `geekhaus314`, repository `slagtech-agent-control`, workflow filename `npm-publish.yml`, and allow direct `npm publish`. The workflow then publishes matching `v<package-version>` tags using OIDC; Node 24 supplies the npm CLI version required for trusted publishing, and npm generates provenance automatically. No long-lived publish token is stored in GitHub Actions.
 
 ## License
 
