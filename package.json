@@ -22,8 +22,8 @@
     "node": ">=18.17"
   },
   "scripts": {
-    "test": "node --test test/",
-    "lint": "node --check bin/slag.js && node --check src/cli.js && node --check src/core/policy.js",
+    "test": "node --test test/*.test.js",
+    "lint": "node --check bin/slag.js && node --check src/cli.js && node --check src/core/config.js && node --check src/core/policy.js && node --check src/core/engine.js && node --check src/mcp/server.js",
     "verify": "node bin/slag.js audit"
   },
   "keywords": [
