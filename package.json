@@ -23,7 +23,7 @@
   },
   "scripts": {
     "test": "node --test test/",
-    "lint": "node --check bin/slag.js && node --check src/cli.js",
+    "lint": "node --check bin/slag.js && node --check src/cli.js && node --check src/core/policy.js",
     "verify": "node bin/slag.js audit"
   },
   "keywords": [
