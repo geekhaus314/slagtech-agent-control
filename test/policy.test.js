@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  APPROVAL_REQUIRED_ACTIONS,
+  createTaskPolicy,
+  evaluateTaskPolicy,
+  TASK_POLICY_PRESETS,
+} from '../src/core/policy.js';
+
+test('the three presets keep ambiguity, creativity, evidence, and autonomy independent', () => {
+  assert.equal(TASK_POLICY_PRESETS.precision.ambiguityTolerance, 'low');
+  assert.equal(TASK_POLICY_PRESETS.guided.ambiguityTolerance, 'medium');
+  assert.equal(TASK_POLICY_PRESETS.exploratory.ambiguityTolerance, 'high');
+  assert.equal(TASK_POLICY_PRESETS.exploratory.creativity, 'high');
+  assert.equal(TASK_POLICY_PRESETS.exploratory.evidenceRequirement, 'none');
+  assert.equal(TASK_POLICY_PRESETS.exploratory.labelHypotheses, true);
+});
+
+test('createTaskPolicy rejects unknown presets and invalid dimensions', () => {
+  assert.throws(() => createTaskPolicy({ preset: 'magic' }), /Unknown task policy preset/);
+  assert.throws(() => createTaskPolicy({ preset: 'guided', ambiguityTolerance: 'extreme' }), /ambiguityTolerance/);
+  assert.throws(() => createTaskPolicy({ preset: 'guided', autonomy: 'unbounded' }), /autonomy/);
+});
+
+test('creative exploration can remain open-ended without implying factual certainty', () => {
+  const result = evaluateTaskPolicy(
+    { preset: 'exploratory' },
+    { impact: 'low', action: 'internal_analysis', verificationPassed: true },
+  );
+  assert.equal(result.allowed, true);
+  assert.equal(result.uncertainty, 'Label assumptions, hypotheses, and unknowns explicitly.');
+});
+
+test('high-impact work cannot use a low-evidence or autonomous policy', () => {
+  const result = evaluateTaskPolicy(
+    { preset: 'exploratory', autonomy: 'autonomous' },
+    { impact: 'high', action: 'internal_analysis' },
+  );
+  assert.equal(result.allowed, false);
+  assert.ok(result.blockers.some((item) => item.includes('evidence-backed')));
+  assert.ok(result.blockers.some((item) => item.includes('cannot execute autonomously')));
+});
+
+test('external and consequential actions require explicit human approval', () => {
+  for (const action of APPROVAL_REQUIRED_ACTIONS) {
+    const result = evaluateTaskPolicy(
+      { preset: 'guided', evidenceRequirement: 'supporting' },
+      { impact: 'medium', action, verificationPassed: true },
+    );
+    assert.equal(result.allowed, false, action);
+    assert.ok(result.requirements.includes('human_approval'));
+  }
+});
+
+test('critical work requires evidence, independent verification, and approval where applicable', () => {
+  const policy = {
+    preset: 'precision',
+    evidenceRequirement: 'multi_source',
+    verification: 'independent',
+    autonomy: 'prepare',
+  };
+  const blocked = evaluateTaskPolicy(policy, {
+    impact: 'critical',
+    action: 'production_change',
+    evidenceCount: 1,
+    verificationPassed: false,
+    approvalGranted: false,
+  });
+  assert.equal(blocked.allowed, false);
+  assert.ok(blocked.blockers.some((item) => item.includes('two independent evidence')));
+  assert.ok(blocked.blockers.some((item) => item.includes('verification')));
+  assert.ok(blocked.blockers.some((item) => item.includes('Human approval')));
+
+  const allowed = evaluateTaskPolicy(policy, {
+    impact: 'critical',
+    action: 'production_change',
+    evidenceCount: 2,
+    verificationPassed: true,
+    approvalGranted: true,
+  });
+  assert.equal(allowed.allowed, true);
+});
