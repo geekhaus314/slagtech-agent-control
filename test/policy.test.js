@@ -150,6 +150,8 @@ test('the MCP policy tool uses project task overrides and returns an auditable d
     }, root));
     assert.equal(result.allowed, false);
     assert.equal(result.policy.ambiguityTolerance, 'low');
+    assert.equal(result.policy.source, 'override');
+    assert.equal(result.policy.taskType, 'outreach_send');
     assert.ok(result.requirements.includes('human_approval'));
   } finally {
     await fs.rm(root, { recursive: true, force: true });
