@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as publicApi from '../src/index.js';
 import {
+  ACTION_TYPES,
   APPROVAL_REQUIRED_ACTIONS,
   createTaskPolicy,
   evaluateTaskPolicy,
@@ -28,6 +29,7 @@ test('createTaskPolicy rejects unknown presets and invalid dimensions', () => {
   assert.throws(() => createTaskPolicy({ preset: 'magic' }), /Unknown task policy preset/);
   assert.throws(() => createTaskPolicy({ preset: 'guided', ambiguityTolerance: 'extreme' }), /ambiguityTolerance/);
   assert.throws(() => createTaskPolicy({ preset: 'guided', autonomy: 'unbounded' }), /autonomy/);
+  assert.ok(ACTION_TYPES.includes('external_communication'));
 });
 
 test('creative exploration can remain open-ended without implying factual certainty', () => {
@@ -47,6 +49,10 @@ test('high-impact work cannot use a low-evidence or autonomous policy', () => {
   assert.equal(result.allowed, false);
   assert.ok(result.blockers.some((item) => item.includes('evidence-backed')));
   assert.ok(result.blockers.some((item) => item.includes('cannot execute autonomously')));
+});
+
+test('unknown action names fail closed instead of bypassing approval rules', () => {
+  assert.throws(() => evaluateTaskPolicy({ preset: 'guided' }, { action: 'send_email' }), /Invalid task policy action/);
 });
 
 test('external and consequential actions require explicit human approval', () => {
