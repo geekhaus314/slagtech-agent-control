@@ -4,6 +4,7 @@ import {
   APPROVAL_REQUIRED_ACTIONS,
   createTaskPolicy,
   evaluateTaskPolicy,
+  resolveTaskPolicy,
   TASK_POLICY_PRESETS,
 } from '../src/core/policy.js';
 
@@ -57,7 +58,7 @@ test('critical work requires evidence, independent verification, and approval wh
     preset: 'precision',
     evidenceRequirement: 'multi_source',
     verification: 'independent',
-    autonomy: 'prepare',
+    autonomy: 'execute_approved',
   };
   const blocked = evaluateTaskPolicy(policy, {
     impact: 'critical',
@@ -79,4 +80,33 @@ test('critical work requires evidence, independent verification, and approval wh
     approvalGranted: true,
   });
   assert.equal(allowed.allowed, true);
+});
+
+test('resolveTaskPolicy applies task-specific overrides without coupling other dimensions', () => {
+  const policy = resolveTaskPolicy({
+    default: 'guided',
+    overrides: {
+      discovery: { preset: 'exploratory', verification: 'standard' },
+      production: { preset: 'precision', autonomy: 'execute_approved' },
+    },
+  }, 'discovery');
+  assert.equal(policy.ambiguityTolerance, 'high');
+  assert.equal(policy.creativity, 'high');
+  assert.equal(policy.verification, 'standard');
+
+  const production = resolveTaskPolicy({
+    default: 'guided',
+    overrides: { production: { preset: 'precision', autonomy: 'execute_approved' } },
+  }, 'production');
+  assert.equal(production.ambiguityTolerance, 'low');
+  assert.equal(production.autonomy, 'execute_approved');
+});
+
+test('preparation-only policies cannot execute external actions even after approval', () => {
+  const result = evaluateTaskPolicy(
+    { preset: 'precision', autonomy: 'prepare' },
+    { impact: 'medium', action: 'external_communication', evidenceCount: 1, verificationPassed: true, approvalGranted: true },
+  );
+  assert.equal(result.allowed, false);
+  assert.ok(result.blockers.some((item) => item.includes('permits preparation only')));
 });
