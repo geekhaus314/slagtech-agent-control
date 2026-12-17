@@ -86,7 +86,7 @@ const TOOLS = [
         verificationPassed: { type: 'boolean' },
         approvalGranted: { type: 'boolean' },
       },
-      required: ['taskType'],
+      required: ['taskType', 'impact', 'action'],
     },
   },
   {
