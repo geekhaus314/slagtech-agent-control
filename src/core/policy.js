@@ -90,7 +90,12 @@ export function createTaskPolicy(input = {}) {
  * This is a guardrail decision, not a model confidence score.
  */
 export function evaluateTaskPolicy(inputPolicy, context = {}) {
-  const policy = createTaskPolicy(inputPolicy);
+  const normalized = createTaskPolicy(inputPolicy);
+  const policy = Object.freeze({
+    ...normalized,
+    ...(typeof inputPolicy?.taskType === 'string' ? { taskType: inputPolicy.taskType } : {}),
+    ...(typeof inputPolicy?.source === 'string' ? { source: inputPolicy.source } : {}),
+  });
   const impact = context.impact;
   requireChoice(impact, IMPACT_LEVELS, 'impact');
 
