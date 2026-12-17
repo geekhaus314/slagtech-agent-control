@@ -108,8 +108,8 @@ export function evaluateTaskPolicy(inputPolicy, context = {}) {
     if (VERIFICATION_RANK[policy.verification] < VERIFICATION_RANK.standard) {
       blockers.push('High-impact work requires verification.');
     }
-    if (AUTONOMY_RANK[policy.autonomy] > AUTONOMY_RANK.prepare) {
-      blockers.push('High-impact work cannot execute autonomously; prepare it for review.');
+    if (AUTONOMY_RANK[policy.autonomy] > AUTONOMY_RANK.execute_approved) {
+      blockers.push('High-impact work cannot execute autonomously; require explicit approval for execution.');
     }
   }
   if (impact === 'critical' && policy.verification !== 'independent') {
@@ -129,6 +129,9 @@ export function evaluateTaskPolicy(inputPolicy, context = {}) {
   }
   if (approvalRequired) {
     requirements.push('human_approval');
+    if (AUTONOMY_RANK[policy.autonomy] < AUTONOMY_RANK.execute_approved) {
+      blockers.push('This policy permits preparation only; it does not permit executing consequential actions.');
+    }
     if (context.approvalGranted !== true) {
       blockers.push(`Human approval is required for action: ${action}.`);
     }
@@ -144,4 +147,21 @@ export function evaluateTaskPolicy(inputPolicy, context = {}) {
     blockers: Object.freeze(blockers),
     uncertainty: policy.labelHypotheses ? 'Label assumptions, hypotheses, and unknowns explicitly.' : null,
   });
+}
+
+
+/** Resolve a named task override, falling back to the configured default preset. */
+export function resolveTaskPolicy(taskPolicies = {}, taskType) {
+  if (!taskPolicies || typeof taskPolicies !== 'object' || Array.isArray(taskPolicies)) {
+    throw new TypeError('taskPolicies must be an object.');
+  }
+  if (typeof taskType !== 'string' || !taskType.trim()) {
+    throw new TypeError('taskType must be a non-empty string.');
+  }
+  const defaultPreset = taskPolicies.default ?? 'guided';
+  const override = taskPolicies.overrides?.[taskType] ?? {};
+  if (!override || typeof override !== 'object' || Array.isArray(override)) {
+    throw new TypeError(`Task policy override for "${taskType}" must be an object.`);
+  }
+  return createTaskPolicy({ preset: override.preset ?? defaultPreset, ...override });
 }
