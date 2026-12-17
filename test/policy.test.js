@@ -52,7 +52,7 @@ test('high-impact work cannot use a low-evidence or autonomous policy', () => {
 });
 
 test('unknown action names fail closed instead of bypassing approval rules', () => {
-  assert.throws(() => evaluateTaskPolicy({ preset: 'guided' }, { action: 'send_email' }), /Invalid task policy action/);
+  assert.throws(() => evaluateTaskPolicy({ preset: 'guided' }, { impact: 'medium', action: 'send_email' }), /Invalid task policy action/);
 });
 
 test('external and consequential actions require explicit human approval', () => {
@@ -154,4 +154,16 @@ test('the MCP policy tool uses project task overrides and returns an auditable d
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+test('impact must be explicit rather than silently defaulting to medium', () => {
+  assert.throws(() => evaluateTaskPolicy({ preset: 'guided' }, { action: 'internal_analysis' }), /impact/);
+});
+
+test('task policy resolution records whether a task used an explicit override or the default', () => {
+  const mapped = resolveTaskPolicy({ default: 'guided', overrides: { discovery: { preset: 'exploratory' } } }, 'discovery');
+  const fallback = resolveTaskPolicy({ default: 'guided', overrides: { discovery: { preset: 'exploratory' } } }, 'unknown_task');
+  assert.equal(mapped.source, 'override');
+  assert.equal(fallback.source, 'default');
+  assert.equal(fallback.taskType, 'unknown_task');
 });
