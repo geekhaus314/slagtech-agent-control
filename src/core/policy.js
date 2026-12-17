@@ -91,7 +91,7 @@ export function createTaskPolicy(input = {}) {
  */
 export function evaluateTaskPolicy(inputPolicy, context = {}) {
   const policy = createTaskPolicy(inputPolicy);
-  const impact = context.impact ?? 'medium';
+  const impact = context.impact;
   requireChoice(impact, IMPACT_LEVELS, 'impact');
 
   const action = context.action ?? 'internal_analysis';
@@ -165,5 +165,9 @@ export function resolveTaskPolicy(taskPolicies = {}, taskType) {
   if (!override || typeof override !== 'object' || Array.isArray(override)) {
     throw new TypeError(`Task policy override for "${taskType}" must be an object.`);
   }
-  return createTaskPolicy({ preset: override.preset ?? defaultPreset, ...override });
+  return Object.freeze({
+    ...createTaskPolicy({ preset: override.preset ?? defaultPreset, ...override }),
+    taskType,
+    source: Object.hasOwn(taskPolicies.overrides ?? {}, taskType) ? 'override' : 'default',
+  });
 }
