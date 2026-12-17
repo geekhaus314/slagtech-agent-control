@@ -3,6 +3,7 @@ const EVIDENCE_LEVELS = ['none', 'supporting', 'required', 'multi_source'];
 const VERIFICATION_LEVELS = ['none', 'standard', 'independent'];
 const AUTONOMY_LEVELS = ['suggest', 'prepare', 'execute_approved', 'autonomous'];
 const IMPACT_LEVELS = ['low', 'medium', 'high', 'critical'];
+const ACTION_TYPES = ['internal_analysis', 'draft', 'production_change', 'external_communication', 'financial_commitment', 'destructive_action', 'credential_change', 'permission_change'];
 
 export const TASK_POLICY_PRESETS = Object.freeze({
   precision: Object.freeze({
@@ -97,6 +98,7 @@ export function evaluateTaskPolicy(inputPolicy, context = {}) {
   const evidenceCount = Number.isInteger(context.evidenceCount) && context.evidenceCount >= 0
     ? context.evidenceCount
     : 0;
+  requireChoice(action, ACTION_TYPES, 'action');
   const approvalRequired = APPROVAL_REQUIRED_ACTIONS.includes(action);
   const blockers = [];
   const requirements = [];
