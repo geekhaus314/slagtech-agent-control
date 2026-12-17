@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as publicApi from '../src/index.js';
 import {
   APPROVAL_REQUIRED_ACTIONS,
   createTaskPolicy,
@@ -7,6 +8,12 @@ import {
   resolveTaskPolicy,
   TASK_POLICY_PRESETS,
 } from '../src/core/policy.js';
+
+test('the public package API exports task policy helpers', () => {
+  for (const name of ['TASK_POLICY_PRESETS', 'APPROVAL_REQUIRED_ACTIONS', 'createTaskPolicy', 'resolveTaskPolicy', 'evaluateTaskPolicy']) {
+    assert.ok(name in publicApi, `missing export: ${name}`);
+  }
+});
 
 test('the three presets keep ambiguity, creativity, evidence, and autonomy independent', () => {
   assert.equal(TASK_POLICY_PRESETS.precision.ambiguityTolerance, 'low');
