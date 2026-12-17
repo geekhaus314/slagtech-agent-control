@@ -1,6 +1,6 @@
 import { TOOL_VERSION } from '../core/engine.js';
 import { loadConfig } from '../core/config.js';
-import { evaluateTaskPolicy, resolveTaskPolicy } from '../core/policy.js';
+import { ACTION_TYPES, evaluateTaskPolicy, resolveTaskPolicy } from '../core/policy.js';
 import { runAudit } from '../commands/audit.js';
 import { runVerifyCommand } from '../commands/verify.js';
 import { runGate } from '../commands/gate.js';
@@ -81,7 +81,7 @@ const TOOLS = [
       properties: {
         taskType: { type: 'string', description: 'Configured task key, such as discovery, audit, outreach_draft, production_change.' },
         impact: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
-        action: { type: 'string', description: 'Action category; consequential values include production_change, external_communication, financial_commitment, destructive_action, credential_change, permission_change.' },
+        action: { type: 'string', enum: ACTION_TYPES, description: 'Action category. Consequential actions require an approval grant and an execute_approved policy.' },
         evidenceCount: { type: 'integer', minimum: 0 },
         verificationPassed: { type: 'boolean' },
         approvalGranted: { type: 'boolean' },
@@ -121,7 +121,7 @@ export function createMcpServer({ root = process.cwd(), input = process.stdin, o
           protocolVersion: params?.protocolVersion ?? PROTOCOL_VERSION,
           capabilities: { tools: {} },
           serverInfo: { name: 'slag', version: TOOL_VERSION },
-          instructions: 'Slag enforces facts-first, evidence-based completion. Read slag.facts.json, ask the user any open questions, then build. Call slag_verify and slag_gate before claiming done.',
+          instructions: 'Slag enforces facts-first, evidence-based completion. Read slag.facts.json, ask the user any open questions, then build. Use slag_policy_evaluate to resolve task ambiguity, evidence, verification, and autonomy rules before consequential actions. Call slag_verify and slag_gate before claiming done.',
         },
       });
     }
