@@ -64,6 +64,7 @@ export function defaultConfig() {
     ignore: [...DEFAULT_IGNORE],
     commands: {},
     capabilities: [],
+    taskPolicies: { default: 'guided', overrides: {} },
     rules: {},
     limits: {
       maxFileBytes: 1_500_000,
