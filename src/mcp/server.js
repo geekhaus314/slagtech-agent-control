@@ -1,4 +1,6 @@
 import { TOOL_VERSION } from '../core/engine.js';
+import { loadConfig } from '../core/config.js';
+import { evaluateTaskPolicy, resolveTaskPolicy } from '../core/policy.js';
 import { runAudit } from '../commands/audit.js';
 import { runVerifyCommand } from '../commands/verify.js';
 import { runGate } from '../commands/gate.js';
@@ -69,6 +71,22 @@ const TOOLS = [
       type: 'object',
       properties: { rule: { type: 'string', description: 'Rule id, e.g. mutation-without-side-effect.' } },
       required: ['rule'],
+    },
+  },
+  {
+    name: 'slag_policy_evaluate',
+    description: 'Resolve the configured task policy and evaluate whether work may proceed. Keeps ambiguity tolerance, creativity, evidence, verification, and autonomy separate; consequential actions require explicit approval.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        taskType: { type: 'string', description: 'Configured task key, such as discovery, audit, outreach_draft, production_change.' },
+        impact: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
+        action: { type: 'string', description: 'Action category; consequential values include production_change, external_communication, financial_commitment, destructive_action, credential_change, permission_change.' },
+        evidenceCount: { type: 'integer', minimum: 0 },
+        verificationPassed: { type: 'boolean' },
+        approvalGranted: { type: 'boolean' },
+      },
+      required: ['taskType'],
     },
   },
   {
@@ -229,6 +247,17 @@ export async function callTool(name, args, root) {
       return capture(() => runRules({ flags }));
     case 'slag_explain':
       return capture(() => runExplain({ flags, positional: [args.rule] }));
+    case 'slag_policy_evaluate': {
+      const loaded = await loadConfig(root);
+      const policy = resolveTaskPolicy(loaded.config.taskPolicies, args.taskType);
+      return JSON.stringify(evaluateTaskPolicy(policy, {
+        impact: args.impact,
+        action: args.action,
+        evidenceCount: args.evidenceCount,
+        verificationPassed: args.verificationPassed,
+        approvalGranted: args.approvalGranted,
+      }), null, 2);
+    }
     case 'slag_status':
       return status(root);
     default:
