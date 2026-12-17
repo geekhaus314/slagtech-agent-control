@@ -110,3 +110,35 @@ test('preparation-only policies cannot execute external actions even after appro
   assert.equal(result.allowed, false);
   assert.ok(result.blockers.some((item) => item.includes('permits preparation only')));
 });
+
+test('the MCP policy tool uses project task overrides and returns an auditable decision', async () => {
+  const { callTool } = await import('../src/mcp/server.js');
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'slag-policy-mcp-'));
+  try {
+    await fs.writeFile(path.join(root, 'slag.config.json'), JSON.stringify({
+      taskPolicies: {
+        default: 'guided',
+        overrides: {
+          discovery: { preset: 'exploratory' },
+          outreach_send: { preset: 'precision', autonomy: 'execute_approved' },
+        },
+      },
+    }));
+    const result = JSON.parse(await callTool('slag_policy_evaluate', {
+      taskType: 'outreach_send',
+      impact: 'medium',
+      action: 'external_communication',
+      evidenceCount: 1,
+      verificationPassed: true,
+      approvalGranted: false,
+    }, root));
+    assert.equal(result.allowed, false);
+    assert.equal(result.policy.ambiguityTolerance, 'low');
+    assert.ok(result.requirements.includes('human_approval'));
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
